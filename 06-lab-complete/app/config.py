@@ -1,25 +1,46 @@
 """
 Config — 12-Factor: mọi cấu hình đọc từ biến môi trường.
-
-TODO (tiêu chí 9 — Config từ environment variables):
-  • Đọc các biến sau từ môi trường, có giá trị mặc định hợp lý khi chạy local:
-      PORT, ENVIRONMENT, AGENT_API_KEY, REDIS_URL,
-      RATE_LIMIT_PER_MINUTE, DAILY_BUDGET_USD (hoặc MONTHLY_BUDGET_USD)
-  • Không hard-code secret (API key thật, mật khẩu...) trong code.
-  • Liệt kê đủ các biến này trong .env.example.
 """
-from dataclasses import dataclass
+import os
+from dataclasses import dataclass, field
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+
+def _int_env(name: str, default: int) -> int:
+    raw = os.getenv(name)
+    if raw is None or raw == "":
+        return default
+    return int(raw)
+
+
+def _float_env(name: str, default: float) -> float:
+    raw = os.getenv(name)
+    if raw is None or raw == "":
+        return default
+    return float(raw)
 
 
 @dataclass
 class Settings:
-    # TODO: thay các giá trị cố định bên dưới bằng giá trị đọc từ biến môi trường
-    port: int = 8000
-    environment: str = "development"
-    agent_api_key: str = ""
-    redis_url: str = ""
-    rate_limit_per_minute: int = 10
-    daily_budget_usd: float = 1.0
+    """Cấu hình ứng dụng đọc hoàn toàn từ biến môi trường."""
+
+    port: int = field(default_factory=lambda: _int_env("PORT", 8000))
+    environment: str = field(default_factory=lambda: os.getenv("ENVIRONMENT", "development"))
+    log_level: str = field(default_factory=lambda: os.getenv("LOG_LEVEL", "INFO").upper())
+    agent_api_key: str = field(default_factory=lambda: os.getenv("AGENT_API_KEY", ""))
+    redis_url: str = field(default_factory=lambda: os.getenv("REDIS_URL", ""))
+    rate_limit_per_minute: int = field(
+        default_factory=lambda: _int_env("RATE_LIMIT_PER_MINUTE", 10)
+    )
+    daily_budget_usd: float = field(
+        default_factory=lambda: _float_env("DAILY_BUDGET_USD", 10.0)
+    )
+    monthly_budget_usd: float = field(
+        default_factory=lambda: _float_env("MONTHLY_BUDGET_USD", 10.0)
+    )
 
 
 settings = Settings()
